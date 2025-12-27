@@ -1,0 +1,7 @@
+site_name: FletDropzone
+
+theme:
+  name: "material"
+
+plugins:
+  - mkdocstrings
