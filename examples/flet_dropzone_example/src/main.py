@@ -1,20 +1,21 @@
 import flet as ft
+# Пользователь просто импортирует ваш класс
+from flet_dropzone import Dropzone 
 
-from flet_dropzone import FletDropzone
+async def main(page: ft.Page):
+    
+    # 1. Функция пользователя (получает готовый список, никаких JSON!)
+    async def my_drop_event(e):
+        for file_path in e.data:
+            print(f"User got file: {file_path}")
+            page.add(ft.Text(file_path))
 
-
-def main(page: ft.Page):
-    page.vertical_alignment = ft.MainAxisAlignment.CENTER
-    page.horizontal_alignment = ft.CrossAxisAlignment.CENTER
-
-    page.add(
-
-                ft.Container(height=150, width=300, alignment = ft.Alignment.CENTER, bgcolor=ft.Colors.PURPLE_200, content=FletDropzone(
-                    tooltip="My new FletDropzone Control tooltip",
-                    value = "My new FletDropzone Flet Control", 
-                ),),
-
+    # 2. Создание контрола
+    drop_area = Dropzone(
+        content=ft.Container(bgcolor="blue", width=200, height=200),
+        on_dropped=my_drop_event
     )
 
+    page.add(drop_area)
 
 ft.run(main)

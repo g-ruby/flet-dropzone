@@ -1,75 +1,53 @@
 import 'dart:convert';
-import 'package:flutter/material.dart';
 import 'package:flet/flet.dart';
+import 'package:flutter/widgets.dart';
 import 'package:desktop_drop/desktop_drop.dart';
 import 'package:cross_file/cross_file.dart';
 
-class DropzoneControl extends StatefulWidget {
-  final Control? parent;
-  final Control control;
-  final List<Widget> children;
-  final bool parentDisabled;
-  final bool parentAdaptive;
-  final ControlBackend backend;
-
-  const DropzoneControl({
-    Key? key,
-    this.parent,
-    required this.control,
-    required this.children,
-    required this.parentDisabled,
-    required this.parentAdaptive,
-    required this.backend,
-  }) : super(key: key);
-
-  @override
-  _DropzoneControlState createState() => _DropzoneControlState();
-}
-
-class _DropzoneControlState extends State<DropzoneControl> {
-  bool _dragging = false;
+class DropzoneControl extends FletControl {
+  DropzoneControl({super.parent, required super.control});
 
   @override
   Widget build(BuildContext context) {
-    // Получаем свойства через новый API
-    bool disabled = widget.control.attrBool("disabled", false)! || widget.parentDisabled;
-    bool visible = widget.control.attrBool("visible", true)!;
+    debugPrint("Dropzone build: ${control.id}");
 
-    if (!visible) return const SizedBox.shrink();
+    // 1. Получаем дочерний виджет (content из Python), который мы оборачиваем.
+    // Flet сохраняет детей в control.childIds. Берем первый (и единственный).
+    Widget? content;
+    var childIds = control.childIds;
+    if (childIds.isNotEmpty) {
+      // createControl - это метод Flet, который рекурсивно строит виджеты
+      content = createControl(control, childIds.first, disabled);
+    }
 
-    // Берем первый дочерний элемент или заглушку
-    Widget content = widget.children.isNotEmpty 
-        ? widget.children.first 
-        : Container(height: 100, color: Colors.transparent);
+    // Если контента нет, возвращаем пустой контейнер или ошибку
+    if (content == null) {
+      return const SizedBox.shrink();
+    }
 
-    if (disabled) return content;
-
+    // 2. Оборачиваем контент в DropTarget
     return DropTarget(
-      onDragDone: (detail) async {
-        List<Map<String, dynamic>> filesData = [];
-        for (final XFile file in detail.files) {
-          filesData.add({
-            "name": file.name,
-            "path": file.path, // На Windows это полный путь
-            "size": await file.length(),
-            "type": file.mimeType ?? "" 
-          });
-        }
+      // Когда файлы вошли в зону
+      onDragEntered: (details) {
+        control.server.sendControlEvent(control.id, "enter", "");
+      },
+      // Когда файлы покинули зону
+      onDragExited: (details) {
+        control.server.sendControlEvent(control.id, "leave", "");
+      },
+      // Самое главное: когда файлы бросили
+      onDragDone: (details) async {
+        // details.files - это список XFile
+        // Мы извлекаем пути к файлам
+        List<String> paths = details.files.map((file) => file.path).toList();
         
-        // Отправляем JSON в Python
-        widget.backend.triggerControlEvent(
-          widget.control.id, 
-          "dropped", 
-          jsonEncode({"files": filesData})
-        );
-      },
-      onDragEntered: (detail) {
-        setState(() => _dragging = true);
-        widget.backend.triggerControlEvent(widget.control.id, "entered", "");
-      },
-      onDragExited: (detail) {
-        setState(() => _dragging = false);
-        widget.backend.triggerControlEvent(widget.control.id, "exited", "");
+        // Сериализуем список путей в JSON, чтобы отправить в Python
+        String jsonPaths = jsonEncode(paths);
+        
+        debugPrint("Dropped files: $jsonPaths");
+
+        // Отправляем событие "drop" с данными
+        control.server.sendControlEvent(control.id, "drop", jsonPaths);
       },
       child: content,
     );

@@ -1,3 +1,4 @@
 library flet_dropzone;
 
-export "src/extension.dart" show Extension;
+// Экспортируем класс Extension из файла extension.dart
+export 'src/extension.dart' show Extension;

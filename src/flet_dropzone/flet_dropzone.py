@@ -1,54 +1,90 @@
 import json
-from typing import Any, Callable, List, Optional
 import flet as ft
-# !!! ВАЖНО: импортируем control
-from flet.controls.control import Control
-from flet.controls.control_event import ControlEvent
 
-class DropzoneDropEvent(ControlEvent):
-    def __init__(self, e: ControlEvent):
-        super().__init__(e.target, e.name, e.data, e.control, e.page)
-        d = json.loads(e.data) if e.data else {}
-        self.files: List[Any] = d.get("files", [])
-
-# !!! ВАЖНО: Декоратор должен быть здесь
-@ft.control("flet_dropzone")
-class Dropzone(Control):
+class Dropzone(ft.Control):
+    """
+    Dropzone control allows the user to drag and drop files into the app.
+    Works on Desktop (Windows, macOS, Linux) via desktop_drop package.
+    """
     def __init__(
         self,
-        content: Optional[Control] = None,
-        on_dropped: Optional[Callable[[DropzoneDropEvent], None]] = None,
-        on_entered: Optional[Callable[[ControlEvent], None]] = None,
-        on_exited: Optional[Callable[[ControlEvent], None]] = None,
-        visible: bool = True,
-        disabled: bool = False,
-        data: Any = None,
-        expand: bool | int = False,
-        opacity: float = 1.0,
+        content: ft.Control,
+        on_drag_enter=None,
+        on_drag_leave=None,
+        on_drop=None,
+        # Стандартные параметры
+        ref=None,
+        width=None,
+        height=None,
+        visible=None,
+        disabled=None,
+        data=None,
     ):
-        super().__init__()
-        
-        self._type = "flet_dropzone"
-        
+        super().__init__(
+            ref=ref, 
+            width=width, 
+            height=height, 
+            visible=visible, 
+            disabled=disabled, 
+            data=data
+        )
         self.content = content
-        self.visible = visible
-        self.disabled = disabled
-        self.data = data
-        self.expand = expand
-        self.opacity = opacity
+        self._on_drag_enter = on_drag_enter
+        self._on_drag_leave = on_drag_leave
+        self._on_drop = on_drop
+
+    def _get_control_name(self):
+        # Это имя должно совпадать с тем, что ловит extension.dart
+        return "Dropzone"
+
+    def _get_children(self):
+        return [self.content]
+
+    # Внутренняя магия обработки ответа от Dart
+    async def clean_response(self, e):
+        if e.name == "drop":
+            try:
+                # Парсим JSON, который прислал Dart
+                files_list = json.loads(e.data)
+                # Подменяем данные события на чистый список
+                e.data = files_list
+                if self._on_drop:
+                    await self._on_drop(e)
+            except json.JSONDecodeError:
+                print(f"Error decoding Dropzone data: {e.data}")
+                
+        elif e.name == "enter":
+            if self._on_drag_enter:
+                await self._on_drag_enter(e)
+                
+        elif e.name == "leave":
+            if self._on_drag_leave:
+                await self._on_drag_leave(e)
+
+    # --- Свойства (Getters/Setters) для удобства пользователя ---
+
+    @property
+    def on_drop(self):
+        return self._on_drop
+
+    @on_drop.setter
+    def on_drop(self, handler):
+        self._on_drop = handler
+        # Мы не вызываем self._add_event_handler здесь для "drop",
+        # так как событие все равно придет в clean_response
         
-        self._on_dropped_handler = on_dropped
-        self._on_entered_handler = on_entered
-        self._on_exited_handler = on_exited
+    @property
+    def on_drag_enter(self):
+        return self._on_drag_enter
 
-    def before_update(self):
-        super().before_update()
-        pass
+    @on_drag_enter.setter
+    def on_drag_enter(self, handler):
+        self._on_drag_enter = handler
 
-    def on_event(self, e: ControlEvent):
-        if e.name == "dropped" and self._on_dropped_handler:
-            self._on_dropped_handler(DropzoneDropEvent(e))
-        elif e.name == "entered" and self._on_entered_handler:
-            self._on_entered_handler(e)
-        elif e.name == "exited" and self._on_exited_handler:
-            self._on_exited_handler(e)
+    @property
+    def on_drag_leave(self):
+        return self._on_drag_leave
+
+    @on_drag_leave.setter
+    def on_drag_leave(self, handler):
+        self._on_drag_leave = handler

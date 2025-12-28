@@ -1,23 +1,13 @@
 import 'package:flet/flet.dart';
-import 'package:flutter/widgets.dart';
-import 'flet_dropzone.dart';
+import 'dropzone.dart';
 
-CreateControlFactory createControl = (CreateControlArgs args) {
-  switch (args.control.type) {
-    case "flet_dropzone":
-      return DropzoneControl(
-        parent: args.parent,
-        control: args.control,
-        children: args.children,
-        parentDisabled: args.parentDisabled,
-        parentAdaptive: args.parentAdaptive,
-        backend: args.backend,
-      );
-    default:
-      return null;
+class Extension extends FletExtension {
+  @override
+  // Обратите внимание: createControl, а не createService!
+  FletControl? createControl(Control control, FletControl? parent) {
+    if (control.type == "Dropzone") {
+      return DropzoneControl(parent: parent, control: control);
+    }
+    return null;
   }
-};
-
-void ensureInitialized() {
-  // nothing to initialize
 }
