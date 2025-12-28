@@ -1,13 +1,12 @@
 import 'package:flet/flet.dart';
-import 'dropzone.dart';
+import 'package:flutter/widgets.dart';
 
-class Extension extends FletExtension {
-  @override
-  // Обратите внимание: createControl, а не createService!
-  FletControl? createControl(Control control, FletControl? parent) {
-    if (control.type == "Dropzone") {
-      return DropzoneControl(parent: parent, control: control);
-    }
-    return null;
+// Убедись, что файл dropzone.dart лежит рядом с extension.dart в папке src
+import 'flet_dropzone.dart';
+
+Widget? createDropzoneControl(CreateControlArgs args) {
+  if (args.control.type == "Dropzone") {
+    return DropzoneControl(args: args);
   }
+  return null;
 }

@@ -1,6 +1,9 @@
 import json
 import flet as ft
 
+# !!! ВОТ ЭТА СТРОКА КРИТИЧЕСКИ ВАЖНА !!!
+# Она сообщает Flet, что этот класс называется "Dropzone"
+@ft.control("Dropzone")
 class Dropzone(ft.Control):
     """
     Dropzone control allows the user to drag and drop files into the app.
@@ -20,33 +23,36 @@ class Dropzone(ft.Control):
         disabled=None,
         data=None,
     ):
+        # В super() передаем только базовые параметры
         super().__init__(
             ref=ref, 
-            width=width, 
-            height=height, 
             visible=visible, 
             disabled=disabled, 
             data=data
         )
+        
+        # Размеры устанавливаем отдельно, так как их нет в конструкторе базового Control
+        self.width = width
+        self.height = height
+        
         self.content = content
         self._on_drag_enter = on_drag_enter
         self._on_drag_leave = on_drag_leave
         self._on_drop = on_drop
 
+    # Этот метод обязателен для custom controls, 
+    # он дублирует имя из декоратора для внутренней логики
     def _get_control_name(self):
-        # Это имя должно совпадать с тем, что ловит extension.dart
         return "Dropzone"
 
     def _get_children(self):
         return [self.content]
 
-    # Внутренняя магия обработки ответа от Dart
+    # Обработка событий от Dart стороны
     async def clean_response(self, e):
         if e.name == "drop":
             try:
-                # Парсим JSON, который прислал Dart
                 files_list = json.loads(e.data)
-                # Подменяем данные события на чистый список
                 e.data = files_list
                 if self._on_drop:
                     await self._on_drop(e)
@@ -61,7 +67,7 @@ class Dropzone(ft.Control):
             if self._on_drag_leave:
                 await self._on_drag_leave(e)
 
-    # --- Свойства (Getters/Setters) для удобства пользователя ---
+    # --- Properties ---
 
     @property
     def on_drop(self):
@@ -70,9 +76,7 @@ class Dropzone(ft.Control):
     @on_drop.setter
     def on_drop(self, handler):
         self._on_drop = handler
-        # Мы не вызываем self._add_event_handler здесь для "drop",
-        # так как событие все равно придет в clean_response
-        
+
     @property
     def on_drag_enter(self):
         return self._on_drag_enter

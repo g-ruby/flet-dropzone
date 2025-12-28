@@ -1,23 +1,16 @@
 name: flet_dropzone
-description: Flet FletDropzone control
-version: 0.1.0
-publish_to: none
+description: A new Flutter package project.
+version: 0.0.1
+publish_to: 'none'
 
 environment:
-  sdk: '>=3.3.0 <4.0.0'
-  flutter: ">=3.10.0"
+  sdk: '>=3.0.0 <4.0.0'
+  flutter: ">=1.17.0"
 
 dependencies:
-  flet: ^0.80.0
-  desktop_drop: ^0.5.0
-  cross_file: ^0.3.3
   flutter:
     sdk: flutter
-
-  # your dependencies here
-
-dev_dependencies:
-  flutter_test:
-    sdk: flutter
-  flutter_lints: ^3.0.0
-  
+  # Важно: версия должна быть совместима с текущим Python Flet
+  flet: ^0.25.0 
+  desktop_drop: ^0.4.4
+  cross_file: ^0.3.3

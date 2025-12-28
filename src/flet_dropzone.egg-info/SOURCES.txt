@@ -7,6 +7,7 @@ src/flet_dropzone.egg-info/SOURCES.txt
 src/flet_dropzone.egg-info/dependency_links.txt
 src/flet_dropzone.egg-info/requires.txt
 src/flet_dropzone.egg-info/top_level.txt
+src/flutter/flet_dropzone/pubspec.lock
 src/flutter/flet_dropzone/pubspec.yaml
 src/flutter/flet_dropzone/lib/flet_dropzone.dart
 src/flutter/flet_dropzone/lib/src/extension.dart
